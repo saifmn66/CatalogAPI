@@ -7,6 +7,10 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+  checks: write
+
 jobs:
   # ==========================================================
   # JOB 1: Continuous Integration - Unit Tests
@@ -25,7 +29,7 @@ jobs:
           dotnet-version: "8.0.x"
 
       - name: Restore Dependencies
-        run: dotnet restore ProductCatalog.Api/ProductCatalog.Api.csproj
+        run: dotnet restore ProductCatalog.Api/tests/ProductCatalog.Tests/ProductCatalog.Tests.csproj
 
       - name: Build API
         run: dotnet build ProductCatalog.Api/ProductCatalog.Api.csproj --configuration Release --no-restore
@@ -34,7 +38,24 @@ jobs:
         run: |
           dotnet test ProductCatalog.Api/tests/ProductCatalog.Tests/ProductCatalog.Tests.csproj \
             --filter "FullyQualifiedName~ProductUnitTests" \
-            --configuration Release
+            --configuration Release \
+            --logger "trx;LogFileName=UnitResults.trx" \
+            --results-directory ./TestResults/UnitTests
+
+      - name: Upload Unit Tests Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-results
+          path: ./TestResults/UnitTests/*.trx
+
+      - name: Publish Test Summary
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: "Report - Tests"
+          path: "./TestResults/**/*.trx"
+          reporter: "dotnet-trx"
 
   # ==========================================================
   # JOB 2: Integration Tests - SQL Server
@@ -78,4 +99,21 @@ jobs:
           dotnet test ProductCatalog.Api/tests/ProductCatalog.Tests/ProductCatalog.Tests.csproj \
             --filter "FullyQualifiedName~ProductIntegrationTests" \
             --configuration Release \
+            --logger "trx;LogFileName=IntegrationResults.trx" \
+            --results-directory ./TestResults/IntegrationTests \
             --logger "console;verbosity=detailed"
+
+      - name: Upload Integration Tests TRX
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-test-results
+          path: ./TestResults/IntegrationTests/*.trx
+
+      - name: Publish Test Summary
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: "Report - Tests"
+          path: "./TestResults/**/*.trx"
+          reporter: "dotnet-trx"
