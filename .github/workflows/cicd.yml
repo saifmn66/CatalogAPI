@@ -29,15 +29,15 @@ jobs:
 
       # 3. Restore dependencies
       - name: Restore Dependencies
-        run: dotnet restore src/ProductCatalog.Api/ProductCatalog.Api.csproj
+        run: dotnet restore ProductCatalog.Api/ProductCatalog.Api.csproj
 
       # 4. Build API
       - name: Build Solution
-        run: dotnet build src/ProductCatalog.Api/ProductCatalog.Api.csproj --configuration Release --no-restore
+        run: dotnet build ProductCatalog.Api/ProductCatalog.Api.csproj --configuration Release --no-restore
 
       # 5. Run Unit Tests
       - name: Run Unit Tests
         run: |
-          dotnet test tests/ProductCatalog.Tests/ProductCatalog.Tests.csproj \
+          dotnet test ProductCatalog.Api/tests/ProductCatalog.Tests/ProductCatalog.Tests.csproj \
             --filter "FullyQualifiedName~ProductUnitTests" \
             --configuration Release
