@@ -18,18 +18,18 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Enable Swagger
-app.UseSwagger();
-app.UseSwaggerUI();
-
-// Create database if it does not exist
-using (var scope = app.Services.CreateScope())
+// Initialize database outside Testing environment
+if (!app.Environment.IsEnvironment("Testing"))
 {
-    var db = scope.ServiceProvider
-        .GetRequiredService<AppDbContext>();
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
     db.Database.EnsureCreated();
 }
+
+// Enable Swagger
+app.UseSwagger();
+app.UseSwaggerUI();
 
 // Health check endpoint
 app.MapGet("/health", () =>
@@ -41,7 +41,6 @@ app.MapGet("/health", () =>
     });
 })
 .WithName("HealthCheck");
-
 
 // Get product by ID
 app.MapGet("/api/get-product/{id:int}", async (int id, AppDbContext db) =>
@@ -87,3 +86,6 @@ app.MapPost("/api/create-product", async (Product product, AppDbContext db) =>
 .WithName("CreateProduct");
 
 app.Run();
+
+// Make Program accessible to WebApplicationFactory in tests
+public partial class Program { }
